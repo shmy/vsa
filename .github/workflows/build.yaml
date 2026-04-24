@@ -9,27 +9,6 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgis/postgis:17-3.6-alpine
-        ports:
-          - 5432:5432
-        env:
-          POSTGRES_USER: test
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: test_db
-        options: >-
-          --health-cmd "pg_isready -U test -d test_db"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgres://test:test@127.0.0.1:5432/test_db
-      SCCACHE_GHA_ENABLED: "true"
-      RUSTC_WRAPPER: "sccache"
-    permissions:
-      contents: read
-      packages: write
     steps:
       - name: Clone code
         uses: actions/checkout@v4
@@ -42,29 +21,25 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
       - name: Install rust
         uses: actions-rust-lang/setup-rust-toolchain@v1
-      - name: Run sccache-cache
-        uses: mozilla-actions/sccache-action@v0.0.9
-        with:
-          version: "v0.10.0"
+      # - name: Run sccache-cache
+      #   uses: mozilla-actions/sccache-action@v0.0.9
+      #   with:
+      #     version: "v0.10.0"
       - name: Install just
         uses: extractions/setup-just@v3
-      - name: Install frontend dependencies
-        run: cd frontend && bun install
-      - name: Run migrations
-        run: just db_migrate
+      # - name: Install frontend dependencies
+      #   run: cd frontend && bun install
       - name: Build server
         run: just build_linux_x86_64_gnu
-      - name: Run sccache stat for check
-        shell: bash
-        run: ${SCCACHE_PATH} --show-stats
-      - name: Extract binary
-        run: mv target/x86_64-unknown-linux-gnu/release/server server
-      - name: Log in to GitHub Container Registry
-        run: echo "${{ secrets.ACR_PASSWORD }}" | docker login crpi-ouexavlmyiwuov5f.cn-beijing.personal.cr.aliyuncs.com -u huashenxian1993 --password-stdin
-      - name: Build and push docker image
-        run: |
-          set -euo pipefail
-          IMAGE_ID=crpi-ouexavlmyiwuov5f.cn-beijing.personal.cr.aliyuncs.com/${{ github.repository }}
-          BUILD_TAG=${{ github.run_number }}
-          docker build -f Dockerfile.ci --build-arg IMAGE_TAG=$BUILD_TAG -t $IMAGE_ID:$BUILD_TAG .
-          docker push $IMAGE_ID:$BUILD_TAG
+      # - name: Run sccache stat for check
+      #   shell: bash
+      #   run: ${SCCACHE_PATH} --show-stats
+      # - name: Log in to GitHub Container Registry
+      #   run: echo "${{ secrets.ACR_PASSWORD }}" | docker login crpi-ouexavlmyiwuov5f.cn-beijing.personal.cr.aliyuncs.com -u huashenxian1993 --password-stdin
+      # - name: Build and push docker image
+      #   run: |
+      #     set -euo pipefail
+      #     IMAGE_ID=crpi-ouexavlmyiwuov5f.cn-beijing.personal.cr.aliyuncs.com/${{ github.repository }}
+      #     BUILD_TAG=${{ github.run_number }}
+      #     docker build -f Dockerfile.ci --build-arg IMAGE_TAG=$BUILD_TAG -t $IMAGE_ID:$BUILD_TAG .
+      #     docker push $IMAGE_ID:$BUILD_TAG
