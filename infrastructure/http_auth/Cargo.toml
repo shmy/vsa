@@ -1,0 +1,15 @@
+[package]
+name = "http_auth"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+jwt = { workspace = true }
+auth_kit = { workspace = true }
+axum = { workspace = true }
+bb8-redis = { workspace = true }
+shared_kernel = { workspace = true }
+http = { workspace = true }

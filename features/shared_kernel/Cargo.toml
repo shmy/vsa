@@ -1,0 +1,43 @@
+[package]
+name = "shared_kernel"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["openapi"]
+openapi = ["dep:utoipa"]
+test-utils = [
+    "dep:app_state",
+    "app_state/test-utils",
+    "dep:migration",
+    "dep:postgresql",
+    "dep:redis_client",
+    "dep:nats_client",
+    "dep:testcontainers",
+    "dep:testcontainers-modules",
+    "dep:tokio",
+    "dep:dotenvy",
+]
+
+[dependencies]
+app_state = { workspace = true, optional = true }
+dotenvy = { workspace = true, optional = true }
+migration = { workspace = true, optional = true }
+nats_client = { workspace = true, optional = true }
+postgresql = { workspace = true, optional = true }
+redis_client = { workspace = true, optional = true }
+rootcause = { workspace = true }
+serde = { workspace = true }
+serde_with = { workspace = true }
+testcontainers = { workspace = true, optional = true }
+testcontainers-modules = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+tokio-postgres = { workspace = true }
+tsid = { workspace = true }
+utoipa = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

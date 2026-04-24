@@ -1,0 +1,17 @@
+[package]
+name = "health"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+app_state = { workspace = true }
+axum = { workspace = true }
+bb8-redis = { workspace = true }
+postgresql = { workspace = true }
+serde = { workspace = true }
+tokio = { workspace = true }
+utoipa = { workspace = true }
+utoipa-axum = { workspace = true }

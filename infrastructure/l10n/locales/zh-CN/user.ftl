@@ -1,0 +1,12 @@
+user_not_found = 用户不存在
+user_duplicated = 账号已存在
+user_account_too_long = 账号过长
+user_account_too_short = 账号过短
+user_account_length_invalid = 账号长度不符合要求
+user_password_too_short = 密码过短
+user_password_too_long = 密码过长
+user_password_encode_failed = 密码加密失败
+user_password_decode_failed = 密码解密失败
+user_password_incorrect = 密码错误
+user_invalid_credentials = 账号或密码错误
+refresh_token_invalid = 刷新令牌无效或已过期

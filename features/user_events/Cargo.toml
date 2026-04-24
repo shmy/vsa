@@ -1,0 +1,11 @@
+[package]
+name = "user_events"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+serde = { workspace = true }
+shared_kernel = { workspace = true }

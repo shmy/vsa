@@ -1,0 +1,13 @@
+[package]
+name = "auth_kit"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+axum = { workspace = true }
+thiserror = { workspace = true }
+serde_urlencoded = { version = "0.7", default-features = false }
+serde = { workspace = true }

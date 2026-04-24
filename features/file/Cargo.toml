@@ -1,0 +1,20 @@
+[package]
+name = "file"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+app_state = { workspace = true }
+axum = { workspace = true }
+axum_typed_multipart = { workspace = true }
+file_kernel = { workspace = true }
+http = { workspace = true }
+rootcause = { workspace = true }
+serde = { workspace = true }
+tempfile = { workspace = true }
+tracing = { workspace = true }
+utoipa = { workspace = true }
+utoipa-axum = { workspace = true }

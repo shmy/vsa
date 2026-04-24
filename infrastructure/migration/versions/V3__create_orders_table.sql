@@ -1,0 +1,9 @@
+CREATE TABLE orders (
+    id BIGINT PRIMARY KEY NOT NULL,
+    amount_cents BIGINT NOT NULL CHECK (amount_cents >= 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TRIGGER set_updated_at_orders BEFORE
+UPDATE ON orders FOR EACH ROW EXECUTE PROCEDURE fn_set_updated_at();

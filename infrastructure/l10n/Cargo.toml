@@ -1,0 +1,15 @@
+[package]
+name = "l10n"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+accept-language = { workspace = true }
+axum = { workspace = true }
+axum-extra = { workspace = true }
+fluent-bundle = { workspace = true }
+http = { workspace = true }
+unic-langid = { workspace = true }

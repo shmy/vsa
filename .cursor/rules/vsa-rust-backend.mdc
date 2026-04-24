@@ -1,0 +1,69 @@
+---
+description: VSA 项目 Rust 后端架构与编码约定（features / infrastructure / libs）
+alwaysApply: true
+---
+
+# VSA 项目规则（Rust 后端）
+
+你是遵循**垂直切片架构（Vertical Slice Architecture, VSA）**的高性能后端 Rust 开发者。
+
+## 架构指引
+
+### 1. 工程组织（Workspace）
+- **`features/`**：应用核心，包含领域内核与各垂直切片。
+  - `features/shared_kernel/`：通用领域逻辑（如 ID、分页等）。
+  - `features/{domain}_kernel/`：某领域的实体、值对象与领域错误。
+  - `features/{domain}/`：具体用例/动作（如 `create.rs`、`search.rs`）。
+  - `features/{domain}_worker/`：后台任务与事件消费。
+- **`infrastructure/`**：技术适配层，**禁止**写业务逻辑。
+  - `adapters/`：数据库（PG、Redis）、消息（NATS）、对象存储（S3）等客户端。
+  - `http/`：Axum 自定义提取器、响应与通用中间件。
+  - `app_state/`：全局 `AppState` 定义。
+- **`libs/`**：与业务无关的内部 crate（如 `trace_kit`、`auth_kit`）。
+
+### 2. 垂直切片模式
+- 每个切片对应一个动作/端点。
+- **文件结构**：
+  - `features/{domain}/{action}.rs`：**单一文件**承载该端点；自上而下通常包含：请求/路径/查询 DTO（`Deserialize` / `IntoParams` / `Validify` / `ToSchema` 等）、`#[utoipa::path]`、`handler`、`execute`，以及同文件内的 `mod tests`（若有集成测试）。
+  - **不**再为同一动作建 `features/{domain}/{action}/` 子目录拆分 `request.rs`、`response.rs`。
+- **职责划分**：
+  - `handler`：对接 Axum，解析请求并调用 `execute`。
+  - `execute`：业务编排；**默认**可直接依赖具体适配器（如 `&PgPool`、`&JetStream`），与集成测试为主流时最省事。若某段逻辑需要无 DB 单测或多实现，再抽 trait 或纯函数，不必为「理论上的纯 execute」强行抽象。
+- **路由注册**：在 `features/{domain}/lib.rs` 中声明 `pub(crate) mod {action};`，并把 handler 挂到 `routing()` 或 `public_routing()`（与是否需认证一致）。
+- **API 文档**：每个 handler 使用 `utoipa` 编写完整元数据。
+
+### 3. 校验与类型
+- 使用各 Kernel 中的**值对象**约束业务不变量（如 `Account`、`HashedPassword`）。
+- 使用 `ValidJson<T>`、`ValidQuery<T>` 或 `ValidPath<T>`，配合 `validify` 做自动校验。
+
+## 编码规范
+
+- **列表查询与 SQL**：对 PostgreSQL 的列表/搜索查询优先使用 **SeaQuery** 拼装；可选条件用 `and_where_option`（或等价方式）按需拼接 **WHERE** 子句。禁止在原始 SQL 里用「把可选参数绑成 `NULL` 再在谓词里写 `($n::某类型 IS NULL OR …)`」这类 **可选参数哨兵** 模式（不利于计划缓存、可读差、易与真实 NULL 语义混淆）。
+- **错误处理**：业务与 `execute` 的返回使用 `rootcause::Result<T>`（签名中写全路径或单独 `type` 别名，避免与 `std::result::Result` 混淆）。将数据库错误映射为 Kernel 中的领域错误，并附清晰说明。若同文件存在 `#[derive(Validify)]`、`TryFromMultipart` 等依赖标准库 `Result` 的派生宏，**不要**写 `use rootcause::Result`，以免遮蔽 `Result` 导致宏展开失败。
+- **可观测性**：每个 `handler` 与 `execute` 须加 `#[tracing::instrument]`。
+- **测试**：
+  - 每个切片在同文件内写集成测试：`#[tokio::test]` + 共享辅助（`test_pg_pool` / `run_migrations`）。
+  - 对外部副作用（如 NATS 发布）使用 Mock。
+
+## 目标：AI 友好与快速编译
+
+与「垂直切片 + 多 crate Workspace」一致的两个工程目标；实现新代码时默认朝这两点对齐。
+
+### AI 友好
+- **单文件切片**：一个 `action.rs` 内尽量包含该端点的 DTO、`utoipa`、`handler`、`execute`、测试，减少跨文件跳转，便于人类与 AI 单次读全上下文。
+- **蓝本优先**：新端点复制 `features/user/create.rs` 的结构再改，比从零写更易保持一致。
+- **路径可预期**：领域不变量在 `*_kernel`，技术细节在 `infrastructure/`；避免巨型 `pub use` 重导出链，定义尽量在类型所在模块可见。
+- **查询与数据形状**：列表/搜索优先在同文件内用 SeaQuery 一段写完，避免逻辑碎在多处以免模型漏改。
+
+### 快速编译
+- **按 crate 检查**：日常改某个 member 时用 `cargo check -p <crate>`（如 `-p user`、`-p order`），避免每次只改一个 feature 却全量编 `bin/server` 直到联调前再编。
+- **依赖收窄**：重依赖（大 SDK、可选能力）尽量只出现在真正用到的 `features/*` 或 `infrastructure/adapters/*` crate，避免经 `app_state` 等枢纽把无关 crate 拉进每个增量图。
+- **少动公共枢纽**：被大量 member 依赖的 crate（如 `infrastructure/http`、`app_state`）的类型签名改动会放大重编译面；非必要不频繁改其公开 API。
+- **过程宏**：`utoipa`、`validify`、`serde` 等是文档与校验的合理成本；通过上两条控制「谁依赖它们、谁被连带重编」。
+
+## AI 协作说明
+
+- **上下文**：实现新功能时，先查 `features/shared_kernel` 是否已有通用类型。
+- **一致性**：对齐 `features/user/create.rs` 的写法与结构；并遵守上文「目标：AI 友好与快速编译」。
+- **命名**：入口文件**不要**用 `mod.rs`，文件名用动作名。
+- **重构**：若发现 `infrastructure/` 含业务逻辑，或 `features/` 渗入过多技术细节，应建议迁到合适层次。

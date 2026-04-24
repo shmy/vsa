@@ -1,0 +1,15 @@
+[package]
+name = "order_worker"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+nats_client = { workspace = true }
+postgresql = { workspace = true }
+rootcause = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+user_events = { workspace = true }

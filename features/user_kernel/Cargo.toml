@@ -1,0 +1,16 @@
+[package]
+name = "user_kernel"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+argon2 = { workspace = true }
+rootcause = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+utoipa = { workspace = true }
+validify = { workspace = true }

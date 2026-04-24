@@ -1,0 +1,12 @@
+user_not_found = User not found
+user_duplicated = Account already exists
+user_account_too_long = Account is too long
+user_account_too_short = Account is too short
+user_account_length_invalid = Account length is invalid
+user_password_too_short = Password is too short
+user_password_too_long = Password is too long
+user_password_encode_failed = Failed to encode password
+user_password_decode_failed = Failed to decode password
+user_password_incorrect = Incorrect password
+user_invalid_credentials = Invalid account or password
+refresh_token_invalid = Refresh token is invalid or expired
